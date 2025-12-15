@@ -11,7 +11,7 @@ const backBtn = document.getElementById("backBtn");
 
 const winnerNameEl = document.getElementById("winnerName");
 const hideBtn = document.getElementById("hideBtn");
-const resetBtn = document.getElementById("resetBtn");
+
 
 const errorBox = document.getElementById("errorBox");
 
@@ -99,12 +99,7 @@ hideBtn.addEventListener("click", () => {
   winnerNameEl.textContent = "████████";
 });
 
-resetBtn.addEventListener("click", () => {
-  clearError();
-  lastWinner = null;
-  selectedDrawerId = null;
-  showStep(1);
-});
+
 
 (async function init() {
   try {
