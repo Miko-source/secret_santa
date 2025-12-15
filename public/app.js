@@ -37,7 +37,7 @@ function showStep(n) {
 
 async function loadParticipants() {
   clearError();
-  const res = await fetch("api/participants");
+  const res = await fetch("/api/participants");
   if (!res.ok) throw new Error("Nepodařilo se načíst účastníky.");
   participants = await res.json();
 
@@ -73,7 +73,7 @@ drawBtn.addEventListener("click", async () => {
   try {
     drawBtn.disabled = true;
 
-    const res = await fetch("api/draw", {
+    const res = await fetch("/api/draw", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ drawer_id: selectedDrawerId })
