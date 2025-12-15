@@ -1,25 +1,38 @@
 import express from "express";
 import path from "path";
 import { fileURLToPath } from "url";
+import { execSync } from "child_process";
 import { openDb, initDb } from "./db.js";
 
 const app = express();
 
-// důležité pro FIT / proxy / tunnel
+// proxy / tunnel (Render, FIT apod.)
 app.set("trust proxy", true);
 app.use(express.json());
 
+// cesty
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 // 🔹 STATIKA MUSÍ BÝT PŘED ROUTAMI
 app.use(express.static(path.join(__dirname, "public")));
 
-// DB
+// ======================
+// DB INIT
+// ======================
 const db = openDb();
 await initDb(db);
 
-// helpers
+// 🌱 SEED – jen pokud je povolen
+if (process.env.RUN_SEED === "true") {
+  console.log("🌱 Spouštím seed...");
+  execSync("node seed.js", { stdio: "inherit" });
+  console.log("🌱 Seed hotový");
+}
+
+// ======================
+// DB HELPERS
+// ======================
 function all(sql, params = []) {
   return new Promise((resolve, reject) => {
     db.all(sql, params, (err, rows) => {
@@ -47,7 +60,9 @@ function run(sql, params = []) {
   });
 }
 
+// ======================
 // API
+// ======================
 app.get("/api/participants", async (req, res) => {
   try {
     const rows = await all(
@@ -109,7 +124,10 @@ app.post("/api/draw", async (req, res) => {
   }
 });
 
+// ======================
+// SERVER START
+// ======================
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
-  console.log(`Server běží na portu ${PORT}`);
+  console.log(`🎄 Server běží na portu ${PORT}`);
 });
