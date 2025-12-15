@@ -7,7 +7,9 @@ sqlite3.verbose();
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-export const DB_PATH = path.join(__dirname, "santa.sqlite");
+export const DB_PATH =
+  process.env.DB_PATH || path.join(__dirname, "santa.sqlite");
+
 
 export function openDb() {
   const db = new sqlite3.Database(DB_PATH);
