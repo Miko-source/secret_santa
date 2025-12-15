@@ -1,0 +1,115 @@
+import express from "express";
+import path from "path";
+import { fileURLToPath } from "url";
+import { openDb, initDb } from "./db.js";
+
+const app = express();
+
+// důležité pro FIT / proxy / tunnel
+app.set("trust proxy", true);
+app.use(express.json());
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+// 🔹 STATIKA MUSÍ BÝT PŘED ROUTAMI
+app.use(express.static(path.join(__dirname, "public")));
+
+// DB
+const db = openDb();
+await initDb(db);
+
+// helpers
+function all(sql, params = []) {
+  return new Promise((resolve, reject) => {
+    db.all(sql, params, (err, rows) => {
+      if (err) return reject(err);
+      resolve(rows);
+    });
+  });
+}
+
+function get(sql, params = []) {
+  return new Promise((resolve, reject) => {
+    db.get(sql, params, (err, row) => {
+      if (err) return reject(err);
+      resolve(row);
+    });
+  });
+}
+
+function run(sql, params = []) {
+  return new Promise((resolve, reject) => {
+    db.run(sql, params, function (err) {
+      if (err) return reject(err);
+      resolve(this);
+    });
+  });
+}
+
+// API
+app.get("/api/participants", async (req, res) => {
+  try {
+    const rows = await all(
+      "SELECT id, name, is_taken FROM participants ORDER BY name"
+    );
+    res.json(rows);
+  } catch (e) {
+    res.status(500).json({ error: "DB error", detail: e.message });
+  }
+});
+
+app.post("/api/draw", async (req, res) => {
+  try {
+    const drawerId = Number(req.body?.drawer_id);
+    if (!drawerId || Number.isNaN(drawerId)) {
+      return res.status(400).json({ error: "Missing/invalid drawer_id" });
+    }
+
+    const drawer = await get(
+      "SELECT id, name FROM participants WHERE id = ?",
+      [drawerId]
+    );
+
+    if (!drawer) {
+      return res.status(404).json({ error: "Drawer not found" });
+    }
+
+    const candidates = await all(
+      `
+      SELECT id, name
+      FROM participants
+      WHERE id != ?
+        AND is_taken = 0
+      ORDER BY RANDOM()
+      LIMIT 1
+      `,
+      [drawerId]
+    );
+
+    if (!candidates.length) {
+      return res.status(400).json({
+        error: "Už nezbývá nikdo, koho by bylo možné vylosovat."
+      });
+    }
+
+    const winner = candidates[0];
+
+    await run(
+      "UPDATE participants SET is_taken = 1 WHERE id = ?",
+      [winner.id]
+    );
+
+    res.json({ drawer, winner });
+  } catch (e) {
+    res.status(500).json({
+      error: "Server error",
+      detail: e.message
+    });
+  }
+});
+
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, () => {
+  console.log(`Server běží na portu ${PORT}`);
+});
